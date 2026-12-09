@@ -1,6 +1,8 @@
 import os
+import threading
 import requests
 import telebot
+from flask import Flask
 from google import genai
 
 BOT_TOKEN = os.getenv("BOT_TOKEN")
@@ -8,6 +10,17 @@ GEMINI_KEY = os.getenv("GEMINI_KEY")
 
 bot = telebot.TeleBot(BOT_TOKEN)
 ai = genai.Client(api_key=GEMINI_KEY)
+
+# Tiny web server so free cloud hosting keeps the bot alive
+app = Flask(__name__)
+
+@app.route("/")
+def home():
+    return "AtmosAI is alive!"
+
+def run_web():
+    port = int(os.environ.get("PORT", 10000))
+    app.run(host="0.0.0.0", port=port)
 
 @bot.message_handler(commands=['start', 'help'])
 def welcome(message):
@@ -64,5 +77,6 @@ def ask_ai(message):
         bot.reply_to(message, f"⚠️ AI Error: {e}")
 
 if __name__ == "__main__":
-    print("✅ AtmosAI is LIVE!")
+    threading.Thread(target=run_web, daemon=True).start()
+    print("✅ AtmosAI is LIVE 24/7!")
     bot.infinity_polling()
